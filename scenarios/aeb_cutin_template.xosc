@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <OpenSCENARIO>
-  <FileHeader revMajor="1" revMinor="1" date="2026-12-04" description="Parameterized Highway Ego" author="Rakesh"/>
+  <FileHeader revMajor="1" revMinor="1" date="2026-12-05" description="2-Vehicle Highway Cut-In" author="Rakesh"/>
   <ParameterDeclarations>
     <ParameterDeclaration name="EgoSpeed" parameterType="double" value="20.0"/>
+    <ParameterDeclaration name="TargetSpeed" parameterType="double" value="25.0"/>
   </ParameterDeclarations>
   <CatalogLocations/>
   <RoadNetwork>
@@ -11,15 +12,16 @@
   <Entities>
     <ScenarioObject name="Ego">
       <Vehicle name="car_white" vehicleCategory="car">
-        <BoundingBox>
-          <Center x="1.4" y="0.0" z="0.75"/>
-          <Dimensions width="2.0" length="4.5" height="1.5"/>
-        </BoundingBox>
+        <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="2.0" length="4.5" height="1.5"/></BoundingBox>
         <Performance maxSpeed="69.0" maxAcceleration="5.0" maxDeceleration="10.0"/>
-        <Axles>
-          <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.8" positionX="2.8" positionZ="0.3"/>
-          <RearAxle maxSteering="0.0" wheelDiameter="0.6" trackWidth="1.8" positionX="0.0" positionZ="0.3"/>
-        </Axles>
+        <Axles><FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.8" positionX="2.8" positionZ="0.3"/><RearAxle maxSteering="0.0" wheelDiameter="0.6" trackWidth="1.8" positionX="0.0" positionZ="0.3"/></Axles>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="Target">
+      <Vehicle name="car_red" vehicleCategory="car">
+        <BoundingBox><Center x="1.4" y="0.0" z="0.75"/><Dimensions width="2.0" length="4.5" height="1.5"/></BoundingBox>
+        <Performance maxSpeed="69.0" maxAcceleration="5.0" maxDeceleration="10.0"/>
+        <Axles><FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.8" positionX="2.8" positionZ="0.3"/><RearAxle maxSteering="0.0" wheelDiameter="0.6" trackWidth="1.8" positionX="0.0" positionZ="0.3"/></Axles>
       </Vehicle>
     </ScenarioObject>
   </Entities>
@@ -27,50 +29,51 @@
     <Init>
       <Actions>
         <Private entityRef="Ego">
-          <PrivateAction>
-            <TeleportAction>
-              <Position>
-                <LanePosition roadId="1" laneId="-1" offset="0.0" s="10.0"/>
-              </Position>
-            </TeleportAction>
-          </PrivateAction>
-          <PrivateAction>
-            <LongitudinalAction>
-              <SpeedAction>
-                <SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/>
-                <SpeedActionTarget>
-                  <AbsoluteTargetSpeed value="$EgoSpeed"/>
-                </SpeedActionTarget>
-              </SpeedAction>
-            </LongitudinalAction>
-          </PrivateAction>
+          <PrivateAction><TeleportAction><Position><LanePosition roadId="1" laneId="-1" offset="0.0" s="10.0"/></Position></TeleportAction></PrivateAction>
+          <PrivateAction><LongitudinalAction><SpeedAction><SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/><SpeedActionTarget><AbsoluteTargetSpeed value="$EgoSpeed"/></SpeedActionTarget></SpeedAction></LongitudinalAction></PrivateAction>
+        </Private>
+        <Private entityRef="Target">
+          <PrivateAction><TeleportAction><Position><LanePosition roadId="1" laneId="-2" offset="0.0" s="15.0"/></Position></TeleportAction></PrivateAction>
+          <PrivateAction><LongitudinalAction><SpeedAction><SpeedActionDynamics dynamicsShape="step" value="0.0" dynamicsDimension="time"/><SpeedActionTarget><AbsoluteTargetSpeed value="$TargetSpeed"/></SpeedActionTarget></SpeedAction></LongitudinalAction></PrivateAction>
         </Private>
       </Actions>
     </Init>
-    <Story name="MainStory">
-      <Act name="MainAct">
-        <ManeuverGroup maximumExecutionCount="1" name="MG_Ego">
-          <Actors selectTriggeringEntities="false"/>
+    <Story name="CutInStory">
+      <Act name="CutInAct">
+        <ManeuverGroup maximumExecutionCount="1" name="MG_Target">
+          <Actors selectTriggeringEntities="false"><EntityRef entityRef="Target"/></Actors>
+          <Maneuver name="CutInManeuver">
+            <Event name="LaneChangeEvent" priority="overwrite">
+              <Action name="CutInAction">
+                <PrivateAction>
+                  <LateralAction>
+                    <LaneChangeAction>
+                      <LaneChangeActionDynamics dynamicsShape="sinusoidal" value="2.0" dynamicsDimension="time"/>
+                      <LaneChangeTarget><AbsoluteTargetLane value="-1"/></LaneChangeTarget>
+                    </LaneChangeAction>
+                  </LateralAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup><Condition name="CutInAt1_5s" delay="0" conditionEdge="rising">
+                  <ByValueCondition><SimulationTimeCondition value="1.5" rule="greaterThan"/></ByValueCondition>
+                </Condition></ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
         </ManeuverGroup>
         <StartTrigger>
-          <ConditionGroup>
-            <Condition name="Start" delay="0" conditionEdge="none">
-              <ByValueCondition>
-                <SimulationTimeCondition value="0.0" rule="greaterThan"/>
-              </ByValueCondition>
-            </Condition>
-          </ConditionGroup>
+          <ConditionGroup><Condition name="ActStart" delay="0" conditionEdge="none">
+            <ByValueCondition><SimulationTimeCondition value="0.0" rule="greaterThan"/></ByValueCondition>
+          </Condition></ConditionGroup>
         </StartTrigger>
       </Act>
     </Story>
     <StopTrigger>
-      <ConditionGroup>
-        <Condition name="StopAt5s" delay="0" conditionEdge="none">
-          <ByValueCondition>
-            <SimulationTimeCondition value="5.0" rule="greaterThan"/>
-          </ByValueCondition>
-        </Condition>
-      </ConditionGroup>
+      <ConditionGroup><Condition name="StopAt6s" delay="0" conditionEdge="none">
+        <ByValueCondition><SimulationTimeCondition value="6.0" rule="greaterThan"/></ByValueCondition>
+      </Condition></ConditionGroup>
     </StopTrigger>
   </Storyboard>
 </OpenSCENARIO>
+grep "Target" artifacts/custom_cutin_50hz.csv | head -n 5
