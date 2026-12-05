@@ -4,3 +4,4 @@ artifacts/
 esmini-demo/
 *.zip
 build/
+log.txt
