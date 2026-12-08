@@ -1,0 +1,7 @@
+.git
+__pycache__
+.pytest_cache
+artifacts
+esmini-demo
+notes
+log.txt
