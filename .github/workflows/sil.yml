@@ -1,0 +1,32 @@
+name: ADAS SiL Orchestrator CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  sil-sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build SiL Docker image (with esmini)
+        run: docker build -t adas-sil-orchestrator .
+
+      - name: Run parallel esmini SiL sweep and emit JUnit XML
+        run: |
+          mkdir -p artifacts
+          docker run --rm \
+            -v "${{ github.workspace }}/artifacts:/app/artifacts" \
+            adas-sil-orchestrator \
+            pytest -n auto --junitxml=/app/artifacts/junit.xml -v
+
+      - name: Upload JUnit XML and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sil-test-artifacts
+          path: artifacts/
